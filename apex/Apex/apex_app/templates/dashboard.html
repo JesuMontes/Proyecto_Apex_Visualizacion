@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'apex/tokens.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'apex/dashboard.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'apex/dashboard.css' %}?v=9">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -272,6 +272,30 @@
                 <p class="fineprint">Haz clic en el anillo o en una disciplina de la lista para ver su detalle.</p>
             </article>
         </div>
+
+        <div class="grid grid-2">
+            <article class="card" data-card="community">
+                <div class="card-head">
+                    <div>
+                        <h2>Dónde invierte la comunidad APEX</h2>
+                        <p class="card-sub" id="community-sub">Cargando…</p>
+                    </div>
+                    <button class="btn btn-sm btn-ghost table-toggle" aria-expanded="false">Ver tabla</button>
+                </div>
+                <div class="chart-box h-community"><canvas id="communityChart" role="img" aria-label="Capital asignado por los usuarios a cada disciplina"></canvas></div>
+                <div class="table-view" hidden></div>
+                <p class="fineprint">Suma de todos los portafolios guardados. Cambia cada vez que alguien guarda o elimina uno.</p>
+            </article>
+            <article class="card">
+                <h2>Mis portafolios</h2>
+                {% if user.is_authenticated %}
+                    <p class="card-sub">Los portafolios que guardaste. Si eliminas uno, deja de contar en el gráfico de la comunidad.</p>
+                    <ul class="my-portfolios" id="my-portfolios"></ul>
+                {% else %}
+                    <p class="card-sub">Inicia sesión para guardar tus portafolios y verlos aquí.</p>
+                {% endif %}
+            </article>
+        </div>
     </section>
 
 </main>
@@ -298,6 +322,6 @@
     <button class="btn btn-primary" id="sm-more">Ver ficha completa</button>
 </dialog>
 
-<script src="{% static 'apex/dashboard.js' %}?v=9"></script>
+<script src="{% static 'apex/dashboard.js' %}?v=10"></script>
 </body>
 </html>

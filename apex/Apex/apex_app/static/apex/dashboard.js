@@ -658,6 +658,7 @@ function computeAllocation(capital, profile) {
 }
 
 function renderSim() {
+    if (!state.communityLoaded) { state.communityLoaded = true; loadCommunity(); }
     const slider = $('#capital-slider');
     const capital = Number(slider.value);
     slider.style.setProperty('--fill', ((capital - slider.min) / (slider.max - slider.min) * 100) + '%');
@@ -782,12 +783,58 @@ async function savePortfolio() {
         if (!res.ok) throw new Error(body.error || 'No se pudo guardar.');
         msg.className = 'save-msg ok';
         msg.textContent = `✓ Portafolio guardado: ${money(Number($('#capital-slider').value))}, perfil ${state.risk}.`;
+        loadCommunity();
     } catch (err) {
         msg.className = 'save-msg err';
         msg.textContent = '✕ ' + err.message;
     } finally {
         btn.disabled = false;
     }
+}
+
+// ---------------------------------------------------------------- comunidad y mis portafolios
+async function loadCommunity() {
+    const res = await fetch('/api/community/');
+    const c = await res.json();
+
+    // Gráfico: capital total por disciplina, de mayor a menor
+    const rows = state.data.disciplines.map(d => ({ d, total: c.totals[d.slug] || 0 })).sort((a, b) => b.total - a.total);
+    const total = rows.reduce((s, r) => s + r.total, 0);
+    $('#community-sub').textContent = `${c.portfolios} portafolios de ${c.users} usuarios · ${money(total)} en total`;
+    makeChart('community', 'communityChart', {
+        type: 'bar',
+        data: { labels: rows.map(r => r.d.name), datasets: [{
+            data: rows.map(r => r.total), slugs: rows.map(r => r.d.slug), baseColors: rows.map(r => r.d.color),
+            backgroundColor: rows.map(r => r.d.color), borderRadius: 4, borderSkipped: 'start', maxBarThickness: 26 }] },
+        options: {
+            indexAxis: 'y',
+            plugins: { legend: { display: false },
+                       tooltip: { callbacks: { label: c2 => ` ${money(c2.parsed.x)} (${nf(c2.parsed.x / (total || 1) * 100, 1)} %)` } } },
+            scales: { x: { grid: { color: C.grid }, ticks: { callback: v => moneyCompact(v) } },
+                      y: { grid: { display: false }, ticks: { color: C.text, font: { size: 13 } } } },
+        },
+    });
+    setTable('community', ['Disciplina', 'Capital asignado', '% del total'],
+        rows.map(r => [r.d.name, money(r.total), nf(r.total / (total || 1) * 100, 1) + ' %']), [1, 2]);
+
+    // Lista de mis portafolios (solo existe si hay sesión)
+    const list = $('#my-portfolios');
+    if (!list) return;
+    if (!c.mine.length) {
+        list.innerHTML = '<li><span class="empty">Todavía no guardas portafolios. Usa «Guardar portafolio» arriba.</span></li>';
+        return;
+    }
+    list.innerHTML = c.mine.map(p => `<li>
+        <span><b>${money(p.capital)}</b> · perfil ${esc(p.risk_profile)}<span class="when">${esc(p.date)}</span></span>
+        <span class="ret ${p.expected_return >= 0 ? 'pos' : 'neg'}">${signed(p.expected_return)} %</span>
+        <button class="btn btn-sm btn-ghost" data-delete="${p.id}">Eliminar</button></li>`).join('');
+}
+
+async function deletePortfolio(id) {
+    if (!confirm('¿Eliminar este portafolio?')) return;
+    const res = await fetch(`/api/portfolio/${id}/delete/`, { method: 'POST', headers: { 'X-CSRFToken': getCookie('csrftoken') } });
+    if (!res.ok) { alert('No se pudo eliminar el portafolio.'); return; }
+    loadCommunity();
 }
 
 // ---------------------------------------------------------------- navegación
@@ -840,6 +887,12 @@ function setupEvents() {
         if (li && e.key === 'Enter') openSportModal(li.dataset.slug);
     });
     $('#sm-close').addEventListener('click', () => $('#sport-modal').close());
+    if ($('#my-portfolios')) {
+        $('#my-portfolios').addEventListener('click', e => {
+            const btn = e.target.closest('[data-delete]');
+            if (btn) deletePortfolio(btn.dataset.delete);
+        });
+    }
     $('#sport-modal').addEventListener('click', e => { if (e.target.id === 'sport-modal') $('#sport-modal').close(); });
     document.querySelectorAll('#risk-select button').forEach(b => b.addEventListener('click', () => {
         document.querySelectorAll('#risk-select button').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-checked', x === b); });

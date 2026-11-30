@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
@@ -199,3 +200,41 @@ def api_save_portfolio(request):
     inv = Investment.objects.create(user=request.user, capital=capital, risk_profile=profile,
                                     allocation=allocation, expected_return=round(expected, 2))
     return JsonResponse({'id': inv.id, 'message': 'Portafolio guardado.'})
+
+
+def api_community(request):
+    # Capital que todos los usuarios asignaron a cada disciplina en sus portafolios
+    totals = {d.slug: 0 for d in Discipline.objects.all()}
+    investments = Investment.objects.all()
+    for inv in investments:
+        for slug, pct in inv.allocation.items():
+            if slug in totals:
+                totals[slug] += float(inv.capital) * pct / 100
+
+    # Portafolios del usuario que está mirando la página
+    mine = []
+    if request.user.is_authenticated:
+        for inv in request.user.investments.all():
+            mine.append({
+                'id': inv.id,
+                'capital': float(inv.capital),
+                'risk_profile': inv.risk_profile,
+                'expected_return': inv.expected_return,
+                'date': timezone.localtime(inv.created_at).strftime('%d-%m-%Y %H:%M'),
+            })
+
+    return JsonResponse({
+        'totals': {slug: round(v) for slug, v in totals.items()},
+        'portfolios': investments.count(),
+        'users': investments.values('user').distinct().count(),
+        'mine': mine,
+    })
+
+
+@require_POST
+def api_delete_portfolio(request, pk):
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Inicia sesión para eliminar portafolios.'}, status=401)
+    inv = get_object_or_404(Investment, pk=pk, user=request.user)  # solo puede borrar los suyos
+    inv.delete()
+    return JsonResponse({'message': 'Portafolio eliminado.'})
