@@ -1,0 +1,13 @@
+[Unit]
+Description=APEX Django (gunicorn)
+After=network.target
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/home/ubuntu/apex/apex/Apex
+ExecStart=/home/ubuntu/apex/apex/Apex/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 --timeout 120 Apex.wsgi:application
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

@@ -47,6 +47,23 @@ Sin archivo `.env` el proyecto usa SQLite (`db.sqlite3`, local). Para usar la ba
 
 La base en AWS ya tiene los datos cargados, así que no hace falta correr `populate_db.py` ni `seed_demo_users.py`.
 
+## Página publicada en AWS
+
+La página completa corre en AWS (laboratorio de AWS Academy, región us-east-1):
+
+- **Servidor web:** EC2 Ubuntu 24.04 (`apex-web`), con Gunicorn y Nginx, en http://54.226.213.220 (IP elástica, no cambia).
+- **Base de datos:** RDS MySQL 8.4 (`apex-mysql`). Solo acepta conexiones del servidor web y de las IPs autorizadas.
+- **Configuración:** el `.env` del servidor tiene los datos de la base, `SECRET_KEY`, `DEBUG=False` y `ALLOWED_HOSTS`. No se sube a GitHub.
+- **Archivos de despliegue:** carpeta `deploy/`.
+
+Para actualizar la página después de subir cambios a GitHub (con la llave `apex-key.pem`):
+
+```
+ssh -i ~/.ssh/apex-key.pem ubuntu@54.226.213.220 "bash apex/apex/Apex/deploy/deploy.sh"
+```
+
+El laboratorio tiene que estar encendido. Al reiniciarse, el servidor y la base vuelven a arrancar solos.
+
 ## Datos
 
 Los CSV están en las carpetas `counter`, `fifa_dataset`, `lol_dataset` y `starcraft 2`, dos niveles por encima de esta carpeta. No cambies esa estructura.
