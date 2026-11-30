@@ -28,13 +28,12 @@ if env_file.exists():
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-cz3i6&l%-8l12mp6-!c5gt@ici-1o$av2&_&fnrx#lo7_%t4*7'
+# En el servidor de AWS estos tres valores vienen del .env; en el PC se usan los de desarrollo
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-cz3i6&l%-8l12mp6-!c5gt@ici-1o$av2&_&fnrx#lo7_%t4*7')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',') if os.environ.get('ALLOWED_HOSTS') else []
 
 
 # Application definition
@@ -138,6 +137,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'  # aquí junta los archivos collectstatic para que Nginx los entregue
 
 # Carpeta con los CSV (counter/, fifa_dataset/, lol_dataset/, starcraft 2/)
 APEX_DATA_DIR = BASE_DIR.parent.parent
