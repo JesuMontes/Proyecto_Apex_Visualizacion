@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'apex/tokens.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'apex/dashboard.css' %}?v=9">
+    <link rel="stylesheet" href="{% static 'apex/dashboard.css' %}?v=10">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -322,6 +322,27 @@
     <button class="btn btn-primary" id="sm-more">Ver ficha completa</button>
 </dialog>
 
-<script src="{% static 'apex/dashboard.js' %}?v=10"></script>
+<!-- Ventana con el detalle de un portafolio guardado -->
+<dialog class="sport-modal" id="pf-modal" aria-labelledby="pf-title">
+    <div class="sm-head">
+        <h2 id="pf-title">Portafolio guardado</h2>
+        <button class="btn btn-sm btn-ghost" id="pf-close" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="stat-row" id="pf-stats"></div>
+    <div class="sm-cols">
+        <div>
+            <h3>Reparto del capital</h3>
+            <div class="chart-box pf-chart"><canvas id="pfChart" role="img" aria-label="Reparto del portafolio guardado"></canvas></div>
+        </div>
+        <div>
+            <h3>Detalle por disciplina</h3>
+            <ul class="alloc" id="pf-list"></ul>
+        </div>
+    </div>
+    <p class="sm-facts">El retorno es una proyección con la tendencia histórica de cada disciplina, no una garantía.</p>
+    <button class="btn btn-primary" id="pf-load">Cargar en el simulador</button>
+</dialog>
+
+<script src="{% static 'apex/dashboard.js' %}?v=11"></script>
 </body>
 </html>

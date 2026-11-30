@@ -824,10 +824,48 @@ async function loadCommunity() {
         list.innerHTML = '<li><span class="empty">Todavía no guardas portafolios. Usa «Guardar portafolio» arriba.</span></li>';
         return;
     }
-    list.innerHTML = c.mine.map(p => `<li>
-        <span><b>${money(p.capital)}</b> · perfil ${esc(p.risk_profile)}<span class="when">${esc(p.date)}</span></span>
-        <span class="ret ${p.expected_return >= 0 ? 'pos' : 'neg'}">${signed(p.expected_return)} %</span>
+    state.myPortfolios = c.mine;
+    list.innerHTML = c.mine.map(p => `<li data-open="${p.id}" tabindex="0" role="button" title="Ver el detalle de este portafolio">
+        <span><b>${money(p.capital)}</b> · perfil ${esc(p.risk_profile)}<span class="when">${esc(p.date)} · clic para ver el detalle</span></span>
+        <span class="ret ${p.expected_return >= 0 ? 'pos' : 'neg'}">Retorno proyectado ${signed(p.expected_return)} % al año</span>
         <button class="btn btn-sm btn-ghost" data-delete="${p.id}">Eliminar</button></li>`).join('');
+}
+
+function openPortfolioModal(id) {
+    const p = state.myPortfolios.find(x => String(x.id) === String(id));
+    if (!p) return;
+    const gain = p.capital * p.expected_return / 100;
+    const rows = state.data.disciplines
+        .map(d => ({ d, pct: p.allocation[d.slug] || 0 }))
+        .filter(r => r.pct > 0)
+        .sort((a, b) => b.pct - a.pct);
+
+    $('#pf-title').textContent = `Portafolio del ${p.date}`;
+    $('#pf-stats').innerHTML = `
+        <div class="stat"><div class="stat-label">Capital invertido</div><div class="stat-value">${money(p.capital)}</div></div>
+        <div class="stat"><div class="stat-label">Perfil de riesgo</div><div class="stat-value">${esc(p.risk_profile)}</div></div>
+        <div class="stat"><div class="stat-label">Retorno proyectado</div><div class="stat-value ${p.expected_return >= 0 ? 'pos' : 'neg'}">${signed(p.expected_return)} %</div><div class="stat-unit">al año</div></div>
+        <div class="stat"><div class="stat-label">Ganancia estimada</div><div class="stat-value ${gain >= 0 ? 'pos' : 'neg'}">${gain >= 0 ? '+' : '−'}${moneyCompact(Math.abs(gain))}</div><div class="stat-unit">a 1 año</div></div>`;
+    $('#pf-list').innerHTML = rows.map(r => `<li>${markHTML(r.d.slug)}
+        <span>${esc(r.d.name)}<span class="risk risk-${r.d.risk_level}">${r.d.risk_level}</span></span>
+        <span class="pct">${nf(r.pct, 1)} %</span><span class="usd">${money(p.capital * r.pct / 100)}</span></li>`).join('');
+
+    $('#pf-load').onclick = () => {
+        $('#pf-modal').close();
+        $('#capital-slider').value = p.capital;
+        document.querySelector(`#risk-select button[data-risk="${p.risk_profile}"]`).click();  // recalcula el simulador
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    $('#pf-modal').showModal();
+
+    makeChart('pfModal', 'pfChart', {
+        type: 'doughnut',
+        data: { labels: rows.map(r => r.d.name), datasets: [{
+            data: rows.map(r => Math.round(p.capital * r.pct / 100)), backgroundColor: rows.map(r => r.d.color),
+            borderColor: C.surface, borderWidth: 3 }] },
+        options: { cutout: '65%', plugins: { legend: { display: false },
+            tooltip: { callbacks: { label: c => ` ${money(c.parsed)} (${nf(rows[c.dataIndex].pct, 1)} %)` } } } },
+    });
 }
 
 async function deletePortfolio(id) {
@@ -887,10 +925,18 @@ function setupEvents() {
         if (li && e.key === 'Enter') openSportModal(li.dataset.slug);
     });
     $('#sm-close').addEventListener('click', () => $('#sport-modal').close());
+    $('#pf-close').addEventListener('click', () => $('#pf-modal').close());
+    $('#pf-modal').addEventListener('click', e => { if (e.target.id === 'pf-modal') $('#pf-modal').close(); });
     if ($('#my-portfolios')) {
         $('#my-portfolios').addEventListener('click', e => {
             const btn = e.target.closest('[data-delete]');
+            const row = e.target.closest('[data-open]');
             if (btn) deletePortfolio(btn.dataset.delete);
+            else if (row) openPortfolioModal(row.dataset.open);
+        });
+        $('#my-portfolios').addEventListener('keydown', e => {
+            const row = e.target.closest('[data-open]');
+            if (row && e.key === 'Enter') openPortfolioModal(row.dataset.open);
         });
     }
     $('#sport-modal').addEventListener('click', e => { if (e.target.id === 'sport-modal') $('#sport-modal').close(); });

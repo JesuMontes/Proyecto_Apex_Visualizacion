@@ -183,6 +183,11 @@ main > section > .card { margin-bottom: 16px; }
 .my-portfolios .ret.pos { color: var(--good-ink); }
 .my-portfolios .ret.neg { color: var(--bad-ink); }
 .my-portfolios .empty { display: block; color: var(--text-2); }
+.my-portfolios li[data-open] { cursor: pointer; border-radius: 4px; }
+.my-portfolios li[data-open]:hover { background: var(--surface-2); }
+.pf-chart { height: 200px; }
+#pf-modal .stat-row { margin: 0 0 18px; }
+#pf-modal .stat-value { font-size: 24px; }
 
 /* Ventana de detalle del simulador */
 .sport-modal { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 24px; border: 1px solid var(--line);

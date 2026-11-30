@@ -220,6 +220,7 @@ def api_community(request):
                 'capital': float(inv.capital),
                 'risk_profile': inv.risk_profile,
                 'expected_return': inv.expected_return,
+                'allocation': inv.allocation,  # {slug: % del capital}
                 'date': timezone.localtime(inv.created_at).strftime('%d-%m-%Y %H:%M'),
             })
 
