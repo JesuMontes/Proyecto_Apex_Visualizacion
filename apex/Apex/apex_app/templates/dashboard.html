@@ -57,13 +57,16 @@
     <section id="tab-panorama" class="panel active" role="tabpanel">
         <div class="section-head">
             <h1 class="display" id="panorama-title">Cuatro mercados, cinco dimensiones</h1>
-            <p class="lede">Cada eje se calcula desde los CSV y se escala entre las cuatro disciplinas: 20 es la más baja y 100 la más alta. El radar usa toda la historia disponible.</p>
+            <p class="lede">Cada eje se calcula desde los CSV y se escala entre las cuatro disciplinas: 20 es la más baja y 100 la más alta. El radar se recalcula con los años que elijas arriba.</p>
         </div>
 
         <div class="grid grid-radar">
             <article class="card" data-card="radar">
                 <div class="card-head">
-                    <h2>Perfil de riesgo y crecimiento</h2>
+                    <div>
+                        <h2>Perfil de riesgo y crecimiento</h2>
+                        <p class="card-sub" id="radar-note"></p>
+                    </div>
                     <button class="btn btn-sm btn-ghost table-toggle" aria-expanded="false">Ver tabla</button>
                 </div>
                 <div class="chart-box h-radar"><canvas id="radarChart" aria-label="Radar de las cinco dimensiones por disciplina" role="img"></canvas></div>
@@ -343,6 +346,6 @@
     <button class="btn btn-primary" id="pf-load">Cargar en el simulador</button>
 </dialog>
 
-<script src="{% static 'apex/dashboard.js' %}?v=11"></script>
+<script src="{% static 'apex/dashboard.js' %}?v=12"></script>
 </body>
 </html>

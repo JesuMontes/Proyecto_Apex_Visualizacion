@@ -241,14 +241,84 @@ function firstEnabled(current) {
 }
 
 // ---------------------------------------------------------------- pestaña Panorama
+// Igual que log_trend de csv_data.py: crecimiento anual % y volatilidad
+function logTrend(points) {
+    const pts = points.filter(p => p[1] > 0).map(p => [p[0], Math.log(p[1])]);
+    const n = pts.length;
+    if (n < 3) return null;
+    const mx = pts.reduce((a, p) => a + p[0], 0) / n;
+    const my = pts.reduce((a, p) => a + p[1], 0) / n;
+    let sxx = 0, sxy = 0;
+    pts.forEach(p => { sxx += (p[0] - mx) ** 2; sxy += (p[0] - mx) * (p[1] - my); });
+    const slope = sxy / sxx;
+    let ss = 0;
+    pts.forEach(p => { const r = p[1] - (my + slope * (p[0] - mx)); ss += r * r; });
+    return { growth: (Math.exp(slope) - 1) * 100, volatility: Math.sqrt(ss / (n - 2)) * 100 };
+}
+
+const average = list => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+
+function scale0to100(values, invert = false) {
+    const lo = Math.min(...values), hi = Math.max(...values);
+    return values.map(v => {
+        let t = hi > lo ? (v - lo) / (hi - lo) : 1;
+        if (invert) t = 1 - t;
+        return Math.round((20 + 80 * t) * 10) / 10;
+    });
+}
+
+// Recalcula los cinco ejes usando solo los años del rango elegido
+function radarInRange() {
+    const rows = [], missing = [];
+    state.data.radar.datasets.forEach(ds => {
+        const trend = logTrend(ds.scale.filter(p => inRange(Math.floor(p[0]))));
+        const activity = average(ds.activity.filter(p => inRange(p[0])).map(p => p[1]));
+        const parity = average(parityInRange(ds.slug).map(p => p.y));
+        const titles = state.data.regional[ds.slug].by_year.filter(t => inRange(t.year));
+        if (!trend || activity === null || parity === null || !titles.length) {
+            missing.push(ds.slug);
+            return;
+        }
+        const counter = {};
+        titles.forEach(t => { counter[t.region] = (counter[t.region] || 0) + 1; });
+        const top = Math.max(...Object.values(counter));
+        rows.push({ ds, growth: trend.growth, volatility: trend.volatility,
+                    activity: Math.log10(Math.max(activity, 1)), parity, openness: 100 - top / titles.length * 100 });
+    });
+    if (rows.length < 2) return { datasets: [], missing, alone: rows.map(r => r.ds.label) };
+
+    const cols = {
+        Crecimiento: scale0to100(rows.map(r => r.growth)),
+        Estabilidad: scale0to100(rows.map(r => r.volatility), true),
+        Actividad: scale0to100(rows.map(r => r.activity)),
+        Paridad: scale0to100(rows.map(r => r.parity)),
+        Accesibilidad: scale0to100(rows.map(r => r.openness)),
+    };
+    const datasets = rows.map((r, i) => ({ ...r.ds, data: state.data.radar.categories.map(a => cols[a][i]) }));
+    return { datasets, missing };
+}
+
 function renderPanorama() {
     const { radar } = state.data;
-    const visible = radar.datasets.filter(ds => state.enabled.has(ds.slug));
-    const byAxis = axis => visible.map(ds => ({ ds, v: ds.data[radar.categories.indexOf(axis)] })).sort((a, b) => b.v - a.v)[0];
-    const g = byAxis('Crecimiento'), s = byAxis('Estabilidad');
-    $('#panorama-title').textContent = g.ds.slug === s.ds.slug
-        ? `${g.ds.label} lidera en crecimiento y estabilidad`
-        : `${g.ds.label} es la que más crece; ${s.ds.label}, la más estable`;
+    const calc = radarInRange();
+    const visible = calc.datasets.filter(ds => state.enabled.has(ds.slug));
+    const noData = calc.missing.filter(slug => state.enabled.has(slug)).map(slug => disc(slug).name);
+    $('#radar-note').textContent = noData.length
+        ? `Sin datos suficientes entre ${rangeText()}: ${noData.join(', ')}. Se necesitan al menos 3 años con datos.`
+        : `Calculado con los datos de ${rangeText()}.`;
+
+    if (visible.length) {
+        const byAxis = axis => visible.map(ds => ({ ds, v: ds.data[radar.categories.indexOf(axis)] })).sort((a, b) => b.v - a.v)[0];
+        const g = byAxis('Crecimiento'), s = byAxis('Estabilidad');
+        $('#panorama-title').textContent = g.ds.slug === s.ds.slug
+            ? `${g.ds.label} lidera en crecimiento y estabilidad (${rangeText()})`
+            : `${g.ds.label} es la que más crece; ${s.ds.label}, la más estable (${rangeText()})`;
+    } else {
+        $('#panorama-title').textContent = `No hay datos suficientes para comparar entre ${rangeText()}`;
+        if (calc.alone && calc.alone.length) {
+            $('#radar-note').textContent = `Entre ${rangeText()} solo ${calc.alone[0]} tiene datos. El radar compara disciplinas, así que necesita al menos dos: amplía el rango.`;
+        }
+    }
 
     makeChart('radar', 'radarChart', {
         type: 'radar',

@@ -127,6 +127,7 @@ def load_lol():
     return {
         'scale': scale,
         'activity': activity,
+        'activity_by_year': [(int(r['Year']), to_float(r['Games_Played'])) for r in stats],
         'parity': {y: pct(d, t) for y, (d, t) in parity.items()},
         'regional': regional_shares(titles),
         'titles_by_year': [(int(r['Year']), LOL_REGIONS.get(r['Winner_Region'], r['Winner_Region']), r['Winner'])
@@ -178,6 +179,7 @@ def load_fifa():
     return {
         'scale': scale,
         'activity': activity,
+        'activity_by_year': [(int(r['year']), to_float(r['matches']) / 4) for r in editions],
         'parity': {y: pct(d, t) for y, (d, t) in parity.items()},
         'regional': regional_shares(titles),
         'titles_by_year': [(int(r['year']), region_of(r['champion']), r['champion']) for r in editions],
@@ -268,6 +270,7 @@ def load_cs2():
     return {
         'scale': scale,
         'activity': activity,
+        'activity_by_year': [(y, per_year[y]) for y in sorted(full_years)],
         'parity': {y: pct(d, t) for y, (d, t) in parity.items()},
         'regional': regional_shares(titles),
         'titles_by_year': sorted(titles_by_year),
@@ -332,6 +335,7 @@ def load_sc2():
     return {
         'scale': scale,
         'activity': activity,
+        'activity_by_year': [(y, per_year[y]) for y in full],
         'parity': {y: pct(d, t) for y, (d, t) in parity.items()},
         'regional': regional_shares(titles),
         'titles_by_year': titles_by_year,
@@ -473,6 +477,10 @@ def sync_database():
             points = [SeriesPoint(discipline=disc, series='titulos', label=str(year), value=1, extra=region[:100],
                                   order=i)
                       for i, (year, region, _) in enumerate(r['titles_by_year'])]
+            points += [SeriesPoint(discipline=disc, series='escala', label=str(x), value=v, order=i)
+                       for i, (x, v) in enumerate(r['scale'])]
+            points += [SeriesPoint(discipline=disc, series='actividad', label=str(y), value=v, order=i)
+                       for i, (y, v) in enumerate(r['activity_by_year'])]
             for series, values in r['details'].items():
                 points += [SeriesPoint(discipline=disc, series=series, label=str(label)[:100], value=v, order=i)
                            for i, (label, v) in enumerate(values)]

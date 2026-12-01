@@ -93,6 +93,8 @@ def api_chart_data(request):
             'slug': disc.slug,
             'label': disc.name,
             'data': [scores.get(axis, 0) for axis in RADAR_AXES],
+            'scale': [[float(p.label), p.value] for p in points['escala']],
+            'activity': [[int(p.label), p.value] for p in points['actividad']],
             'borderColor': disc.accent_color,
             'backgroundColor': disc.accent_color + '1f',
         })
@@ -163,6 +165,8 @@ def api_discipline(request, slug):
     for p in disc.series_points.all():
         series[p.series].append(p)
     kpis = [{'label': p.label, 'value': p.value, 'unit': p.extra} for p in series.pop('kpi', [])]
+    series.pop('escala', None)
+    series.pop('actividad', None)
     titles = [{'year': int(p.label), 'region': p.extra} for p in series.pop('titulos', [])]
     notes = NOTES.get(slug, {})
     return JsonResponse({
